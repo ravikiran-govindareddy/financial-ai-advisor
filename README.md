@@ -104,6 +104,47 @@ Users sign in with Google, upload their bank statements (PDF or CSV), and get pe
 - OpenAI API key
 - Google Cloud OAuth 2.0 Client ID
 
+---
+
+### ⚠️ Required: MongoDB Atlas Vector Search Index
+
+> **The RAG chat will not work without this step.** You must create a Vector Search index manually in MongoDB Atlas before starting the application.
+
+1. Log in to [MongoDB Atlas](https://cloud.mongodb.com)
+2. Navigate to your cluster → **Database** → select the `financial_ai` database
+3. Go to the **Atlas Search** tab → click **Create Search Index**
+4. Choose **Atlas Vector Search** → select **JSON Editor**
+5. Set the index name to exactly: **`vector_index`**
+6. Select the collection: **`financial_vectors`**
+7. Paste the following JSON definition:
+
+```json
+{
+  "fields": [
+    {
+      "numDimensions": 1536,
+      "path": "embedding",
+      "similarity": "cosine",
+      "type": "vector"
+    },
+    {
+      "path": "metadata.userId",
+      "type": "filter"
+    },
+    {
+      "path": "metadata.month",
+      "type": "filter"
+    }
+  ]
+}
+```
+
+8. Click **Create Search Index** and wait for the status to show **Active**
+
+> The index uses `text-embedding-3-small` (1536 dimensions) with cosine similarity. The `userId` and `month` filters enable per-user scoped retrieval.
+
+---
+
 ### 1 — Backend
 
 ```bash
