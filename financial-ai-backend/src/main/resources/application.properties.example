@@ -1,0 +1,20 @@
+# Copy this file to application.properties and fill in your values.
+# NEVER commit application.properties with real secrets to version control.
+
+spring.application.name=financial-ai-backend
+server.servlet.context-path=/financialai
+
+# Required environment variables:
+#   OPENAI_API_KEY   — your OpenAI secret key
+#   MONGODB_URI      — full MongoDB Atlas connection string (includes credentials)
+#   GOOGLE_CLIENT_ID — Google OAuth2 client ID from Google Cloud Console
+#   JWT_SECRET       — Base64-encoded secret, minimum 256 bits
+
+spring.ai.openai.api-key=${OPENAI_API_KEY}
+spring.data.mongodb.uri=${MONGODB_URI}
+google.client-id=${GOOGLE_CLIENT_ID}
+jwt.secret=${JWT_SECRET}
+jwt.expiration-ms=86400000
+
+# CORS — comma-separated list of allowed frontend origins
+cors.allowed-origins=http://localhost:3000,https://your-production-domain.com

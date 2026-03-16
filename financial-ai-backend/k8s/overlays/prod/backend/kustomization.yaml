@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: financial-ai
+
+resources:
+  - ../../../base/backend
+
+patches:
+  - path: ../backend-patch.yaml
+    target:
+      kind: Deployment
+      name: backend
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: backend-config
+      data:
+        LOGGING_LEVEL_ROOT: WARN
+    target:
+      kind: ConfigMap
+      name: backend-config
+
+images:
+  - name: <YOUR-ACR-NAME>.azurecr.io/financial-ai-backend
+    newTag: latest

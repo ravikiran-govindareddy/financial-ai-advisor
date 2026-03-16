@@ -1,0 +1,19 @@
+# Environment files — never commit real secrets
+.env
+.env.local
+.env*.local
+*.env
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Word temporary lock files
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# Claude Code local settings (contain machine-specific paths)
+.claude/settings.local.json

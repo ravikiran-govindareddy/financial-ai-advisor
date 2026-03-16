@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: financial-ai
+
+resources:
+  - ../../base
+
+# Patch: prod uses higher replicas and resources
+patches:
+  - path: backend-patch.yaml
+    target:
+      kind: Deployment
+      name: backend
+  - path: frontend-patch.yaml
+    target:
+      kind: Deployment
+      name: frontend
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: backend-config
+      data:
+        LOGGING_LEVEL_ROOT: WARN
+    target:
+      kind: ConfigMap
+      name: backend-config
+
+# Override images with stable prod tags
+images:
+  - name: <YOUR-ACR-NAME>.azurecr.io/financial-ai-backend
+    newTag: latest
+  - name: <YOUR-ACR-NAME>.azurecr.io/financial-ai-frontend
+    newTag: latest

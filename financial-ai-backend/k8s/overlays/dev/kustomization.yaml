@@ -1,0 +1,64 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: financial-ai-dev
+
+namePrefix: dev-
+
+resources:
+  - ../../base
+
+# Patch: dev uses 1 replica, lower resources, debug logging
+patches:
+  - path: backend-patch.yaml
+    target:
+      kind: Deployment
+      name: backend
+  - path: frontend-patch.yaml
+    target:
+      kind: Deployment
+      name: frontend
+  - path: hpa-patch.yaml
+    target:
+      kind: HorizontalPodAutoscaler
+      name: backend-hpa
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: backend-config
+      data:
+        SPRING_AI_OPENAI_CHAT_OPTIONS_TEMPERATURE: "0.5"
+        LOGGING_LEVEL_ROOT: DEBUG
+    target:
+      kind: ConfigMap
+      name: backend-config
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: frontend-config
+      data:
+        NODE_ENV: development
+    target:
+      kind: ConfigMap
+      name: frontend-config
+
+# Patch ingress to use dev-specific hostnames
+  - patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev-app.<YOUR-CLUSTER-IP>.nip.io
+      - op: replace
+        path: /spec/rules/1/host
+        value: dev-api.<YOUR-CLUSTER-IP>.nip.io
+    target:
+      kind: Ingress
+      name: financial-ai-ingress
+
+# Override images with dev tags
+images:
+  - name: <YOUR-ACR-NAME>.azurecr.io/financial-ai-backend
+    newTag: 388de37
+  - name: <YOUR-ACR-NAME>.azurecr.io/financial-ai-frontend
+    newTag: 4899ebc

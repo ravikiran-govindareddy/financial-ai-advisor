@@ -1,0 +1,6 @@
+node_modules
+.next
+
+# Local environment variables — copy .env.local.example and fill in real values
+.env.local
+.env*.local

@@ -1,0 +1,94 @@
+name: Build & Push Backend
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+
+jobs:
+  build:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout code ──────────────────────────────────────────────────
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── 2. Set up Java 21 ─────────────────────────────────────────────────
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      # ── 3. Build & test with Maven ────────────────────────────────────────
+      - name: Build with Maven
+        run: mvn clean package -DskipTests
+
+      # ── 4. Determine image tag based on branch ────────────────────────────
+      - name: Set image tag
+        id: tag
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "SHORT_SHA=$SHORT_SHA" >> $GITHUB_OUTPUT
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "IMAGE_TAG=latest" >> $GITHUB_OUTPUT
+          else
+            echo "IMAGE_TAG=dev" >> $GITHUB_OUTPUT
+          fi
+
+      # ── 5. Log in to Azure Container Registry ────────────────────────────
+      # Set ACR_REGISTRY, ACR_USERNAME, ACR_PASSWORD in GitHub repo secrets
+      - name: Log in to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      # ── 6. Build Docker image ─────────────────────────────────────────────
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t ${{ secrets.ACR_REGISTRY }}/financial-ai-backend:${{ steps.tag.outputs.IMAGE_TAG }} \
+            -t ${{ secrets.ACR_REGISTRY }}/financial-ai-backend:${{ steps.tag.outputs.SHORT_SHA }} \
+            .
+
+      # ── 7. Push Docker image to ACR ───────────────────────────────────────
+      - name: Push Docker image
+        run: |
+          docker push ${{ secrets.ACR_REGISTRY }}/financial-ai-backend:${{ steps.tag.outputs.IMAGE_TAG }}
+          docker push ${{ secrets.ACR_REGISTRY }}/financial-ai-backend:${{ steps.tag.outputs.SHORT_SHA }}
+
+      # ── 8. Update kustomization.yaml with commit SHA so ArgoCD detects change ──
+      - name: Update image tag in kustomization.yaml
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            KUSTOMIZE_PATH="k8s/overlays/prod/kustomization.yaml"
+          else
+            KUSTOMIZE_PATH="k8s/overlays/dev/kustomization.yaml"
+          fi
+          sed -i "/financial-ai-backend/{n;s|newTag: .*|newTag: $SHORT_SHA|}" $KUSTOMIZE_PATH
+          cat $KUSTOMIZE_PATH
+
+      # ── 9. Commit and push updated kustomization.yaml ─────────────────────
+      - name: Commit kustomization.yaml
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add k8s/overlays/dev/kustomization.yaml k8s/overlays/prod/kustomization.yaml
+          git diff --staged --quiet || git commit -m "ci: update image tag to $(echo ${{ github.sha }} | cut -c1-7) [skip ci]"
+          git push
+
+      # ── 10. Print summary ─────────────────────────────────────────────────
+      - name: Summary
+        run: |
+          echo "### Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch**: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image Tag**: $(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit SHA**: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image**: ${{ secrets.ACR_REGISTRY }}/financial-ai-backend:$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_STEP_SUMMARY

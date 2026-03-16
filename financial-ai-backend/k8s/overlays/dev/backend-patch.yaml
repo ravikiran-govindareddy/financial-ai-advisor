@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: backend
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "768Mi"  # Raised from 256Mi — Spring Boot 3+AI uses ~272Mi
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"    # Max allowed — matches base, gives JVM full headroom

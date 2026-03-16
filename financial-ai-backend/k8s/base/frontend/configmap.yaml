@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: financial-ai
+data:
+  # Runtime env — NOTE: NEXT_PUBLIC_* vars are baked in at build time via Dockerfile ARG
+  PORT: "3000"
+  HOSTNAME: "0.0.0.0"

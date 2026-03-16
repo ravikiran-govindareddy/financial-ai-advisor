@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: financial-ai-backend-prod
+  namespace: argocd
+  labels:
+    environment: prod
+    app: financial-ai
+    component: backend
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/<YOUR-GITHUB-USERNAME>/financial-ai-advisor.git
+    targetRevision: main          # watches the 'main' branch
+    path: k8s/overlays/prod/backend
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: financial-ai
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m

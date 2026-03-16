@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: financial-ai-dev
+
+namePrefix: dev-
+
+resources:
+  - ../../../base/backend
+
+patches:
+  - path: ../backend-patch.yaml
+    target:
+      kind: Deployment
+      name: backend
+  - path: ../hpa-patch.yaml
+    target:
+      kind: HorizontalPodAutoscaler
+      name: backend-hpa
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: backend-config
+      data:
+        SPRING_AI_OPENAI_CHAT_OPTIONS_TEMPERATURE: "0.5"
+        LOGGING_LEVEL_ROOT: DEBUG
+    target:
+      kind: ConfigMap
+      name: backend-config
+images:
+  - name: <YOUR-ACR-NAME>.azurecr.io/financial-ai-backend
+    newTag: 820350a

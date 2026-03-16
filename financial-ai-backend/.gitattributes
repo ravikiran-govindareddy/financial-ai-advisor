@@ -1,0 +1,34 @@
+# ─── Line ending rules ────────────────────────────────────────────────────────
+# Prevents Windows CRLF breaking scripts in Linux / Cloud Shell / Docker
+
+* text=auto
+
+# Shell scripts MUST use LF — CRLF causes '/usr/bin/env: bash\r' errors
+*.sh    text eol=lf
+/mvnw   text eol=lf
+
+# Windows batch files stay CRLF
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
+
+# Kubernetes / Docker / config — LF only
+*.yaml  text eol=lf
+*.yml   text eol=lf
+Dockerfile      text eol=lf
+.dockerignore   text eol=lf
+
+# Java / Maven
+*.java      text eol=lf
+*.xml       text eol=lf
+*.properties text eol=lf
+
+# Web / frontend
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.js    text eol=lf
+*.json  text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+
+# Docs
+*.md    text eol=lf

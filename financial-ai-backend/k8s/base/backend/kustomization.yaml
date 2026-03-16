@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Backend component base — includes namespace and ingress (shared infra owned by backend app)
+resources:
+  - ../namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+  - secret.yaml
+  - ../ingress.yaml

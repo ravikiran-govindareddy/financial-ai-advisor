@@ -1,0 +1,46 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Claude Code local settings — contains machine-specific paths
+.claude/settings.local.json
+
+# Never commit real secrets — copy application.properties.example and fill in values locally
+src/main/resources/application.properties
+
+# Kubernetes secrets — filled with real credentials locally, never push
+k8s/base/backend/secret.yaml
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### JVM crash logs ###
+hs_err_pid*.log
+replay_pid*.log

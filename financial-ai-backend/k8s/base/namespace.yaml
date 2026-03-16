@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: financial-ai
+  labels:
+    app.kubernetes.io/part-of: financial-ai
+    managed-by: argocd

@@ -1,0 +1,103 @@
+name: Build & Push Frontend
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+
+jobs:
+  build:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout code ──────────────────────────────────────────────────
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── 2. Set image tag based on branch ─────────────────────────────────
+      - name: Set image tag
+        id: tag
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "SHORT_SHA=$SHORT_SHA" >> $GITHUB_OUTPUT
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "IMAGE_TAG=latest" >> $GITHUB_OUTPUT
+          else
+            echo "IMAGE_TAG=dev" >> $GITHUB_OUTPUT
+          fi
+
+      # ── 3. Log in to Azure Container Registry ────────────────────────────
+      # Set ACR_REGISTRY, ACR_USERNAME, ACR_PASSWORD in GitHub repo secrets
+      - name: Log in to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      # ── 4. Set API URL based on branch ────────────────────────────────────
+      # Set PROD_API_URL and DEV_API_URL in GitHub repo secrets
+      - name: Set API URL
+        id: api
+        run: |
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "API_URL=${{ secrets.PROD_API_URL }}" >> $GITHUB_OUTPUT
+          else
+            echo "API_URL=${{ secrets.DEV_API_URL }}" >> $GITHUB_OUTPUT
+          fi
+
+      # ── 5. Build Docker image ─────────────────────────────────────────────
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_URL=${{ steps.api.outputs.API_URL }} \
+            --build-arg NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }} \
+            -t ${{ secrets.ACR_REGISTRY }}/financial-ai-frontend:${{ steps.tag.outputs.IMAGE_TAG }} \
+            -t ${{ secrets.ACR_REGISTRY }}/financial-ai-frontend:${{ steps.tag.outputs.SHORT_SHA }} \
+            .
+
+      # ── 6. Push Docker image to ACR ───────────────────────────────────────
+      - name: Push Docker image
+        run: |
+          docker push ${{ secrets.ACR_REGISTRY }}/financial-ai-frontend:${{ steps.tag.outputs.IMAGE_TAG }}
+          docker push ${{ secrets.ACR_REGISTRY }}/financial-ai-frontend:${{ steps.tag.outputs.SHORT_SHA }}
+
+      # ── 7. Update frontend image tag in backend repo kustomization.yaml ──
+      # Set BACKEND_REPO_PAT (Personal Access Token) and BACKEND_REPO_URL in GitHub repo secrets
+      - name: Update image tag in backend repo
+        run: |
+          SHORT_SHA=${{ steps.tag.outputs.SHORT_SHA }}
+
+          # Clone the backend repo using PAT
+          git clone https://${{ secrets.BACKEND_REPO_PAT }}@${{ secrets.BACKEND_REPO_URL }}
+          REPO_DIR=$(basename ${{ secrets.BACKEND_REPO_URL }} .git)
+          cd $REPO_DIR
+
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            git checkout main
+            KUSTOMIZE_PATH="k8s/overlays/prod/kustomization.yaml"
+          else
+            git checkout develop
+            KUSTOMIZE_PATH="k8s/overlays/dev/kustomization.yaml"
+          fi
+
+          # Update only the frontend image tag
+          sed -i "/financial-ai-frontend/{n;s|newTag: .*|newTag: $SHORT_SHA|}" $KUSTOMIZE_PATH
+          cat $KUSTOMIZE_PATH
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add $KUSTOMIZE_PATH
+          git diff --staged --quiet || git commit -m "ci: update frontend image tag to $SHORT_SHA [skip ci]"
+          git push
+
+      # ── 8. Print summary ──────────────────────────────────────────────────
+      - name: Summary
+        run: |
+          echo "### Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch**: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image Tag**: ${{ steps.tag.outputs.SHORT_SHA }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image**: ${{ secrets.ACR_REGISTRY }}/financial-ai-frontend:${{ steps.tag.outputs.SHORT_SHA }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **API URL**: ${{ steps.api.outputs.API_URL }}" >> $GITHUB_STEP_SUMMARY
